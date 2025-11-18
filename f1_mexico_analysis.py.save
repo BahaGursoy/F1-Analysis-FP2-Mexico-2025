@@ -1,0 +1,41 @@
+import fastf1
+from fastf1 import plotting
+import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sns
+
+fastf1.Cache.enable_cache('f1_cache')
+plotting.setup_mpl()
+
+
+year = 2025
+gp = 'Mexico'
+sessions = ['FP1', 'FP2']  # FP3 çıkarıldı
+
+session_data = {}
+for s in sessions:
+    sess = fastf1.get_session(year, gp, s)
+    sess.load()
+    session_data[s] = sess
+
+all_times = pd.DataFrame()
+for s, sess in session_data.items():
+    laps = sess.laps.pick_fastest()
+    laps_df = laps[['Driver', 'LapTime']].copy()
+    laps_df['Session'] = s
+    all_times = pd.concat([all_times, laps_df])
+
+all_times.reset_index(drop=True, inplace=True)
+
+avg_times = all_times.groupby('Driver')['LapTime'].mean().sort_values()
+print("Pilotların FP1-FP2 ortalama en hızlı tur süreleri:")
+print(avg_times)
+
+plt.figure(figsize=(12,6))
+sns.barplot(data=all_times, x='Driver', y='LapTime', hue='Session')
+plt.xticks(rotation=45)
+plt.ylabel('Tur Süresi (saniye)')
+plt.title('Meksika GP Practice Tur Karşılaştırması (FP1-FP2)')
+plt.show()
+
+
